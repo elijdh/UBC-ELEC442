@@ -61,4 +61,30 @@ with QArm(hardware=int(mode), readMode=0) as myArm:
     #
     # - time.time() gives current time
 
+    n_cycles = 2                  # number of full sweeps along the barrier
+    period = t[-1]                # spline is periodic, so wrap time around it
+    phi = np.array(start_phi, dtype=float)
+
+    start_time = time.time()
+    previous_time = start_time
+    while time.time() - start_time < n_cycles * period:
+        current_time = time.time()
+        dt = current_time - previous_time
+        previous_time = current_time
+        t_now = (current_time - start_time) % period
+
+        # Task-space location of the EE from forward kinematics (gamma = 0 appended)
+        location, _ = QArm_Interface.forward_kinematics(np.append(phi, 0))
+
+        # Feed-forward spline velocity + proportional correction for integration drift
+        v_cmd = spline_vel(t_now) + Kp * (spline(t_now) - location)
+        v_cmd = np.append(v_cmd, 0)   # fixed wrist angle
+
+        J_inv = QArm_Interface.Inv_Jacobian(phi)
+        d_joint = J_inv @ v_cmd
+        phi = phi + d_joint * dt
+
+        QArm_Interface.write_to_arm(phi)
+        time.sleep(0.01)
+
     time.sleep(4)
