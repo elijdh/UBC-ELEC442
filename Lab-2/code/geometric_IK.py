@@ -125,6 +125,17 @@ def geometric_inv_kin(p: np.ndarray, wrist: float, phi_prev: np.ndarray):
 
     # Placeholder: Sets phi_best to the first column of phi_candidates
     phi_best = phi_candidates[:, 0]
+    
+    # Columns where every joint is within its limits
+    valid = np.all((phi_candidates >= JOINT_MIN[:, None]) & (phi_candidates <= JOINT_MAX[:, None]), axis=0)
+
+    if not np.any(valid):
+        phi_best = "Fail"
+    else:
+        # Distance of each candidate from phi_prev; invalid ones are pushed to infinity
+        dist = np.linalg.norm(phi_candidates - phi_prev[:, None], axis=0)
+        dist[~valid] = np.inf
+        phi_best = phi_candidates[:, np.argmin(dist)]
 
     # ==  end student section  ==
 

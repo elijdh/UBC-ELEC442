@@ -57,6 +57,23 @@ def numeric_inv_kin(p: np.ndarray, wrist: float, phi_prev: np.ndarray):
 
     # tip: use the three helpers above
 
+    for _ in range(attempt_limit):
+        # 4x1 error: position error (x, y, z) and wrist angle error
+        p4, _ = num_ik_helper.forward_kinematics(phi_new)
+        error = np.append(p - p4, wrist - phi_new[3])
+
+        if np.linalg.norm(error) < success_thresh:
+            return phi_new  # converged
+
+        # Newton-Raphson step: phi <- phi + alpha * J^-1 * error
+        phi_new = phi_new + step_size_scaling * num_ik_helper.Inv_Jacobian(phi_new) @ error
+
+        if not num_ik_helper.check_joint_limits(phi_new):
+            return "Fail"  # step took a joint past its limits
+
+    phi_new = "Fail"  # did not converge within attempt_limit steps
+
+
     # ==  end student section  ==
 
     return phi_new
