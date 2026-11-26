@@ -30,7 +30,7 @@ from QArm_functions import QArm_Lab_interface #type: ignore
 # == Obstacle Setup ==
 
 # Choose the obstacle setup: 1 or 2 (see the Obstacle Setup figures in the Lab 2 PDF)
-SETUP = 1
+SETUP = 2
 
 # Heights (z) are measured with respect to the bottom of the arm's base, which sits on a plate 11mm
 # above the cardboard playspace, or "table" for short. Thus the table is at z = TABLE_Z0.
@@ -124,7 +124,10 @@ with QArm(hardware=int(mode), readMode=0) as myArm:
         # np.random.random() and np.random.uniform(low, high) will help here.
         probability = np.random.random()
         die_outcome = round(np.random.uniform(0.5, 6.5))
-        pass
+        if probability < bias:
+            return goal_phi
+
+        return np.random.uniform(joint_limits[0], joint_limits[1])
         # == end student section ==
 
     # --------------------------------------------------------------------------
@@ -151,7 +154,13 @@ with QArm(hardware=int(mode), readMode=0) as myArm:
         # == start student section ==
         # Move step_size radians from q_near toward q_rand
         # hint: use np.linalg.norm(v)
-        pass
+        direction = q_rand - q_near
+        distance = np.linalg.norm(direction)
+
+        if distance <= step_size:
+            return q_rand
+        
+        return q_near + (direction / distance) * step_size
         # == end student section ==
 
     # --------------------------------------------------------------------------
@@ -170,7 +179,8 @@ with QArm(hardware=int(mode), readMode=0) as myArm:
         path = []
         while node_idx is not None:
             # TODO: add this node's configuration to path, then move to its parent
-            pass
+            path.append(tree.nodes[node_idx])
+            node_idx = tree.parents[node_idx]
         return path
         # == end student section ==
 
@@ -190,7 +200,16 @@ with QArm(hardware=int(mode), readMode=0) as myArm:
         # take a small step toward the sample, and add the new configuration to the tree if it
         # is collision-free. If you added it and it is within success_threshold of destination_phi,
         # set path_found = True and stop the loop with break.
-        pass
+        q_rand = rand_point(destination_phi)
+        q_nearest, nearest_idx = tree.get_nearest_neighbor(q_rand)
+        q_new = small_step(q_nearest, q_rand, step_size)
+
+        if not helpers.is_configuration_colliding(q_new):
+            tree.add_node(q_new, nearest_idx)
+            if np.linalg.norm(q_new - destination_phi) < success_threshold:
+                path_found = True
+                break
+        
         # == end student section ==
 
     # --------------------------------------------------------------------------
@@ -211,7 +230,7 @@ with QArm(hardware=int(mode), readMode=0) as myArm:
     print(f"Path found! {len(path)} tree nodes")
 
     # Straighten the path. Uncomment to remove the wiggle
-    # path = helpers.shortcut_path(path, step_size)
+    path = helpers.shortcut_path(path, step_size)
     
     # 3D plot of the plan. Close the window to run it on the arm
     helpers.plot_path(path)
