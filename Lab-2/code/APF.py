@@ -94,9 +94,9 @@ with QArm(hardware=int(mode), readMode=0) as myArm:
 
     # Variable setup : it should work with this set, though you may want to tune it yourself
     zeta = 1
-    eta = 0.01
+    eta = 0.1
     d_0 = 0.3
-    rho_0 = 0.05
+    rho_0 = 0.1
     alpha = 0.01
     success_threshold = 0.005
     approx_update_freq = 8 # in hz
