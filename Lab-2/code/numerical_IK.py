@@ -54,25 +54,29 @@ def numeric_inv_kin(p: np.ndarray, wrist: float, phi_prev: np.ndarray):
     # Repeat the update equation from the Numerical Method section until the error is
     # smaller than success_thresh. Set phi_new = "Fail" if a step breaks the joint
     # limits, or if attempt_limit steps go by without converging.
+    converged = False
 
-    # tip: use the three helpers above
-
-    for _ in range(attempt_limit):
-        # 4x1 error: position error (x, y, z) and wrist angle error
+    for i in range(attempt_limit):
         p4, _ = num_ik_helper.forward_kinematics(phi_new)
         error = np.append(p - p4, wrist - phi_new[3])
 
-        if np.linalg.norm(error) < success_thresh:
-            return phi_new  # converged
+        if (np.linalg.norm(error) < success_thresh):
+            converged = True
+            break
 
-        # Newton-Raphson step: phi <- phi + alpha * J^-1 * error
-        phi_new = phi_new + step_size_scaling * num_ik_helper.Inv_Jacobian(phi_new) @ error
+        J_inv = num_ik_helper.Inv_Jacobian(phi_new)
+        phi_new = phi_new + J_inv@error*step_size_scaling
 
-        if not num_ik_helper.check_joint_limits(phi_new):
-            return "Fail"  # step took a joint past its limits
+        if (num_ik_helper.check_joint_limits(phi_new)):
+            continue
 
-    phi_new = "Fail"  # did not converge within attempt_limit steps
+        phi_new = "Fail"
+        break
 
+    if not converged:
+        phi_new = "Fail"
+
+    # tip: use the three helpers above
 
     # ==  end student section  ==
 

@@ -35,7 +35,7 @@ def geometric_inv_kin(p: np.ndarray, wrist: float, phi_prev: np.ndarray):
 
     # Joint limits in radians, in order [base, shoulder, elbow, wrist] (Lab 2 PDF, joint limits table)
     JOINT_MIN = np.radians([-170, -85, -95, -160])
-    JOINT_MAX = None  # TODO: the maximum joint angles
+    JOINT_MAX = np.radians([170, 85, 75, 160])
 
     # Initialization
     theta   = np.zeros((4, 4), dtype=np.float64)
@@ -74,7 +74,7 @@ def geometric_inv_kin(p: np.ndarray, wrist: float, phi_prev: np.ndarray):
     if C**2 - F**2 < 0:
         print("geometric_inv_kin: target is out of reach")
         # TODO: return the appropriate result for both outputs
-        pass
+        return "Fail", "Fail"
 
     # ==  end student section  ==
 
@@ -123,21 +123,20 @@ def geometric_inv_kin(p: np.ndarray, wrist: float, phi_prev: np.ndarray):
     # hint: chained comparisons, (a < b < c), don't work on NumPy arrays,
     # compare the sides separately and combine the results
 
-    # Placeholder: Sets phi_best to the first column of phi_candidates
-    phi_best = phi_candidates[:, 0]
-    
-    # Columns where every joint is within its limits
-    valid = np.all((phi_candidates >= JOINT_MIN[:, None]) & (phi_candidates <= JOINT_MAX[:, None]), axis=0)
+    best_dist = np.inf      # smallest distance found so far (starts at infinity)
+    phi_best = "Fail"       # stays "Fail" if no column passes
 
-    if not np.any(valid):
-        phi_best = "Fail"
-    else:
-        # Distance of each candidate from phi_prev; invalid ones are pushed to infinity
-        dist = np.linalg.norm(phi_candidates - phi_prev[:, None], axis=0)
-        dist[~valid] = np.inf
-        phi_best = phi_candidates[:, np.argmin(dist)]
+    for k in range(4):
+        phi = phi_candidates[:, k]   # column k = one candidate solution
+        if np.any((phi < JOINT_MIN) | (phi > JOINT_MAX)):
+            continue
 
-    # ==  end student section  ==
+        curr_dist = np.linalg.norm(phi- phi_prev)
+
+        if curr_dist < best_dist:
+            best_dist = curr_dist
+            phi_best = phi
+        # ==  end student section  ==
 
 
     return phi_candidates, phi_best
